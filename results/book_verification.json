@@ -1,0 +1,32 @@
+{
+ "2026-06-01": {
+  "matches": 776578,
+  "matches_fully_consistent_share": 1.0,
+  "examples": []
+ },
+ "2026-07-01": {
+  "matches": 1003646,
+  "matches_fully_consistent_share": 1.0,
+  "examples": []
+ },
+ "2026-08-01": {
+  "matches": 352014,
+  "matches_fully_consistent_share": 1.0,
+  "examples": []
+ },
+ "2026-09-01": {
+  "matches": 593212,
+  "matches_fully_consistent_share": 1.0,
+  "examples": []
+ },
+ "2026-10-01": {
+  "matches": 489258,
+  "matches_fully_consistent_share": 1.0,
+  "examples": []
+ },
+ "2026-11-01": {
+  "matches": 317946,
+  "matches_fully_consistent_share": 1.0,
+  "examples": []
+ }
+}

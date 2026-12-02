@@ -98,7 +98,7 @@ SAMPLE_SCHEMA = pa.schema([
 ROW_SCHEMA = pa.schema([
     ("t", f64), ("order", i64), ("side", i8), ("dist_bps", f32), ("level_rank", i32),
     ("queue_ahead", i64), ("level_size", i64), ("size", i64), ("age", f32), ("n_changes", i32),
-    ("size_vs_open", f32),
+    ("size_vs_open", f32),   # size now / size when first seen (for snapshot-loaded orders: size in snapshot)
 ])
 ORDER_SCHEMA = pa.schema([
     ("order", i64), ("side", i8), ("price", i64), ("size_open", i64),
@@ -127,6 +127,7 @@ class Replayer:
         self.buffer = collections.deque(maxlen=BUFFER_MAX)
         self.next_sample = 0.0
         self.now = 0.0
+        self.invalid_since = 0.0   # time of the last message seen while the book was still valid
         # order lifecycle, indexed by integer key
         # compact typed arrays: ~40 bytes per order, so 20M orders/day fit in memory
         self.key_of = {}           # coinbase order_id -> key, for orders still resting only
@@ -146,10 +147,10 @@ class Replayer:
         self.o_filled.append(0); self.o_nchg.append(0)
         return k
 
-    def _end(self, k, reason):
+    def _end(self, k, reason, t):
         if self.o_reason[k] == CENSORED:
             self.o_reason[k] = reason
-            self.o_tend[k] = self.now
+            self.o_tend[k] = t
 
     # -------------------------------------------------------------- message handling
     def on_disconnect(self):
@@ -159,6 +160,7 @@ class Replayer:
     def _invalidate(self, why):
         if self.valid:
             self.stats[f"invalidated_{why}"] += 1
+            self.invalid_since = self.now
         self.valid = False
         self.buffer.clear()
 
@@ -192,6 +194,8 @@ class Replayer:
 
     def _apply(self, typ, m):
         book = self.book
+        tm = m.get("time")
+        tm = self.to_sec(tm) if tm is not None else self.now   # the message's own exchange time
         if typ == "open":
             side = BID if m["side"] == "buy" else ASK
             price, size = px(m["price"]), sz(m["remaining_size"])
@@ -199,8 +203,8 @@ class Replayer:
             if k is not None and k in book:
                 self.stats["open_duplicate"] += 1
                 book.remove(k)
-                self._end(k, LOST)
-            k = self._new_order(m["order_id"], side, price, size, self.now)
+                self._end(k, LOST, tm)
+            k = self._new_order(m["order_id"], side, price, size, tm)
             book.add(k, side, price, size)
             self.adds += 1
         elif typ == "done":
@@ -210,7 +214,7 @@ class Replayer:
                 return
             # a full fill via 'match' already removed the order; 'done' still sets its label
             book.remove(k)
-            self._end(k, REASON_CODE.get(m.get("reason"), OTHER))
+            self._end(k, REASON_CODE.get(m.get("reason"), OTHER), tm)
             if m.get("reason") == "canceled":
                 self.cancels += 1
         elif typ == "match":
@@ -225,7 +229,7 @@ class Replayer:
                 self.stats["match_unknown_maker"] += 1
                 return
             self.o_filled[k] += size
-            self.fills.append(k, self.now, size)
+            self.fills.append(k, tm, size)
         elif typ == "change":
             k = self.key_of.get(m["order_id"])
             if k is None or k not in book:
@@ -238,7 +242,7 @@ class Replayer:
             self.o_nchg[k] += 1
             if k not in book:
                 self.key_of.pop(m["order_id"], None)
-                self._end(k, CANCELED)
+                self._end(k, CANCELED, tm)
         # 'received' and others do not change the resting book
 
     def _load_snapshot(self, m):
@@ -268,8 +272,8 @@ class Replayer:
         # Orders we still had that the exchange no longer has: their 'done' fell inside the outage.
         self.stats["resync_lost_orders"] += len(prev_keys)
         self.stats["resync_mismatched_orders"] += mismatched
-        for k in prev_keys:
-            self._end(k, LOST)
+        for k in prev_keys:     # only known to be alive until the outage began
+            self._end(k, LOST, self.invalid_since)
         live = {k for k in new.where}
         self.key_of = {oid: k for oid, k in self.key_of.items() if k in live}
         self.book = new

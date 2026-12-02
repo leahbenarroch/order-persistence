@@ -246,6 +246,17 @@ def main():
             pred5, idx5 = pred, idx
     res["incremental_r2_test"] = inc
 
+    # 7b. regime robustness: IC by volatility regime (tercile thresholds from VAL only) ----------------
+    for df in (val, test):
+        df["vol_10min"] = df.groupby("day")["vol_10s"].transform(lambda x: x.rolling(600, min_periods=300).mean())
+    q1, q2 = np.nanquantile(val["vol_10min"], [1 / 3, 2 / 3])
+    regime = np.select([test["vol_10min"] <= q1, test["vol_10min"] <= q2, test["vol_10min"] > q2],
+                       ["low", "mid", "high"], default="unknown")
+    res["ic_by_vol_regime_test"] = {
+        g: {s_: {h: ic(test[regime == g], s_, h) for h in (1, 5, 30)} for s_ in ["obi_dist", "obi_dist_stay", "obi_l1"]}
+        for g in ("low", "mid", "high")}
+    res["vol_regime_thresholds_from_val_bps_per_10s"] = [float(q1), float(q2)]
+
     # 8. trading reality check (5 s horizon) -----------------------------------------------------------
     r5 = test.loc[idx5, "ret_5s"].to_numpy()
     q_hi, q_lo = np.quantile(pred5, [0.99, 0.01])
@@ -254,7 +265,7 @@ def main():
     res["trading_check_5s"] = {
         "mean_ret_top1pct_bps": float(top.mean()), "mean_ret_bottom1pct_bps": float(bot.mean()),
         "avg_edge_per_trade_bps": edge,
-        "median_spread_bps": float(np.nanmedian(test["spread_ticks"] / (test["mid"] / 100) * 1e4 / 100)),
+        "median_spread_bps": float(np.nanmedian(test["spread_ticks"] / test["mid"] * 1e4)),  # both in cents
         "note": "edge must exceed half-spread x2 + 2 x taker fee (Coinbase top tier ~5 bps each side)",
     }
 

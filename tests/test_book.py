@@ -1,3 +1,4 @@
+import numpy as np
 import pyarrow.parquet as pq
 import pytest
 
@@ -184,3 +185,24 @@ def test_samples_record_trade_flow_per_second(tmp_path):
     r, stats, t = run(tmp_path, msgs)
     s = t["samples"].set_index("t").loc[1.0]
     assert s["buy_vol"] == 30_000_000 and s["sell_vol"] == 20_000_000 and s["n_trades"] == 2
+
+
+def test_buffered_messages_keep_their_own_timestamps(tmp_path):
+    # 'x' opens at 0.1 s but is only applied when the snapshot line arrives later
+    msgs = [op(11, 0.1, "x", "buy", "100.01", "1"),
+            op(12, 2.7, "y", "buy", "99.00", "1"),
+            snap(10, [["100.00", "1", "B1"]], [["100.02", "1", "A1"]])]
+    r, stats, t = run(tmp_path, msgs)
+    o = t["orders"].set_index("order")
+    assert o.loc[r.key_of["x"], "t_open"] == pytest.approx(0.1)
+    assert o.loc[r.key_of["y"], "t_open"] == pytest.approx(2.7)
+
+
+def test_lost_order_ends_when_the_outage_began_not_at_resync(tmp_path):
+    msgs = BASE + [op(11, 0.5, "a", "buy", "100.00", "1"),
+                   op(12, 1.2, "b", "buy", "99.99", "1"), None,          # outage starts ~1.2 s
+                   op(40, 9.5, "c", "buy", "99.98", "1"),
+                   snap(39, [["100.00", "1", "B1"]], [["100.02", "1", "A1"]])]   # 'a', 'b' gone
+    r, stats, t = run(tmp_path, msgs)
+    lost = t["orders"][t["orders"]["reason"] == "lost"]
+    assert len(lost) == 2 and np.allclose(lost["t_end"], 1.2)
