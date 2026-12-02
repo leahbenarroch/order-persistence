@@ -14,7 +14,7 @@ jobs:
         python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.1
       # Same script as the local pre-push check, so local and CI results match.
       - name: Run tests
         run: scripts/ci.sh ${{ matrix.python-version }}
