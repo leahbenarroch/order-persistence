@@ -1,0 +1,21 @@
+# systemd unit for running the collector 24/7 on a Linux VM.
+# Install:  sudo cp deploy/collector.service /etc/systemd/system/ && sudo systemctl enable --now collector
+# Logs:     journalctl -u collector -f
+# Assumes the repo is cloned to /opt/order-reliability with a .venv, run by user "collector".
+[Unit]
+Description=Bitstamp L3 order-book collector
+After=network-online.target time-sync.target
+Wants=network-online.target
+
+[Service]
+User=collector
+WorkingDirectory=/opt/order-reliability
+ExecStart=/opt/order-reliability/.venv/bin/python -m collector --pair btcusd --out /opt/order-reliability/data
+Restart=always
+RestartSec=5
+# SIGTERM -> graceful stop: flush, write session_end, compress the open hour
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
