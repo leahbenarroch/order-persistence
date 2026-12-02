@@ -10,6 +10,7 @@ Run:  python -m analysis.run
 import json
 import logging
 import pathlib
+import sys
 import time
 
 import matplotlib
@@ -96,7 +97,7 @@ def score_day(day, models, rng):
             idx = f["t"].to_numpy() + f["side"].to_numpy().astype(np.int64) * N
             acc[name] = acc.get(name, 0) + np.bincount(idx, weights=wq, minlength=2 * N)
         keep = rng.random(len(f)) < EVAL_ROW_FRAC
-        sub = f.loc[keep, ["t", "dist_bps", "y_stay", "y_fill"] + ORDER_FEATURES[2:]].copy()
+        sub = f.loc[keep, ["t", "y_stay", "y_fill"] + ORDER_FEATURES].copy()
         sub["p_stay"], sub["p_fill"] = p_stay[keep], p_fill[keep]
         sub["p_dist"], sub["p_stay_dist"] = p_dist[keep], p_stay_dist[keep]
         samples.append(sub)
@@ -130,7 +131,7 @@ def block_bootstrap_ic_diff(sig, a, b, h, rng):
     """CI for IC(a) - IC(b) at horizon h, resampling 10-minute blocks (handles overlap/autocorrelation)."""
     m = sig[[a, b, f"ret_{h}s", "t", "day"]].dropna()
     ra, rb, rr = rank(m[a]), rank(m[b]), rank(m[f"ret_{h}s"])
-    block = (m["day"].astype("category").cat.codes.to_numpy() * 1000 + m["t"].to_numpy() // BLOCK)
+    block = (m["day"].astype("category").cat.codes.to_numpy().astype(np.int64) * 1000 + m["t"].to_numpy() // BLOCK)
     ub, inv = np.unique(block, return_inverse=True)
     groups = [np.flatnonzero(inv == i) for i in range(len(ub))]
     diffs = []
@@ -158,8 +159,13 @@ def ols_r2(train, test, cols, h):
 
 # ------------------------------------------------------------------------- main
 def main():
+    global TRAIN_DAYS, VAL_DAYS, TEST_DAYS, OUT
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s: %(message)s")
-    OUT.mkdir(exist_ok=True)
+    if "--dry-run" in sys.argv:
+        # plumbing check on a single non-test day; numbers from this mode mean nothing
+        TRAIN_DAYS = VAL_DAYS = TEST_DAYS = ["2026-09-01"]
+        OUT = pathlib.Path("data/dryrun")
+    OUT.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(SEED)
     res = {"protocol": {"train": TRAIN_DAYS, "val": VAL_DAYS, "test": TEST_DAYS}}
 
@@ -171,7 +177,7 @@ def main():
 
     # 2. score val + test days ------------------------------------------------------------
     sigs, subs = {}, {}
-    for day in VAL_DAYS + TEST_DAYS:
+    for day in dict.fromkeys(VAL_DAYS + TEST_DAYS):
         sigs[day], subs[day] = score_day(day, models, rng)
     val = pd.concat([sigs[d] for d in VAL_DAYS], ignore_index=True)
     test = pd.concat([sigs[d] for d in TEST_DAYS], ignore_index=True)

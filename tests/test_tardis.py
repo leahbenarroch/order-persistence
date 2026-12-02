@@ -69,7 +69,9 @@ def test_rate_limit_is_retried(tmp_path, monkeypatch):
 def test_read_timeout_is_retried(tmp_path, monkeypatch):
     import socket
     monkeypatch.setattr(tardis.time, "sleep", lambda s: None)
+    import http.client
     replies = [socket.timeout("The read operation timed out"), ConnectionResetError(),
+               http.client.IncompleteRead(b"partial", 100),
                body([{"type": "open", "sequence": 1}])]
 
     def fetch(url):

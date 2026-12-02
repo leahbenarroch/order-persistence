@@ -14,6 +14,7 @@ import argparse
 import concurrent.futures as cf
 import datetime as dt
 import gzip
+import http.client
 import json
 import logging
 import os
@@ -59,7 +60,8 @@ def fetch_with_retry(fetch, url, attempts=6):
                 raise NotFree(url) from e
             if e.code not in (429, 500, 502, 503, 504) or i == attempts - 1:
                 raise
-        except OSError:  # URLError, connection resets, and socket.timeout (not TimeoutError on 3.9)
+        # URLError, connection resets, socket.timeout (not TimeoutError on 3.9), truncated bodies
+        except (OSError, http.client.HTTPException):
             if i == attempts - 1:
                 raise
         time.sleep(min(30, 2 ** i) * random.uniform(0.5, 1.0))
