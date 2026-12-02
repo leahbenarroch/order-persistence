@@ -35,7 +35,11 @@ CHUNK = 6 * 3600
 LAMBDAS = [0.25, 0.5, 1.0, 2.0, 5.0]   # bps decay grid for the distance-weighted baseline
 TARGETS = ["y_stay", "y_fill"]
 BASELINES = ["obi_l1", "obi_5bps", "obi_dist", "obi_distprob", "micro_dev", "ofi_5s", "trade_imb_5s"]
-OURS = ["obi_stay", "obi_fill"]
+# PRIMARY pre-declared test (decided after the Sep-only dry run, before any test-day result):
+#   obi_dist_stay (distance decay x P(not cancelled within 5 s)) vs obi_dist (best distance decay), 5 s horizon.
+# Secondary: obi_stay and obi_fill (probability weights alone).
+PRIMARY = ("obi_dist_stay", "obi_dist", 5)
+OURS = ["obi_dist_stay", "obi_stay", "obi_fill"]
 BLOCK = 600                              # seconds per bootstrap block
 N_BOOT = 500
 
@@ -91,7 +95,9 @@ def score_day(day, models, rng):
         p_stay_dist = models[("y_stay", "distance")].predict_proba(f[["dist_bps"]])[:, 1]
         weights = {"obi_stay": p_stay, "obi_fill": p_fill, "obi_distprob": p_dist}
         for lam in LAMBDAS:
-            weights[f"obi_dist_{lam}"] = np.exp(-f["dist_bps"].to_numpy() / lam)
+            decay = np.exp(-f["dist_bps"].to_numpy() / lam)
+            weights[f"obi_dist_{lam}"] = decay
+            weights[f"obi_dist_stay_{lam}"] = decay * p_stay
         for name, w in weights.items():
             wq = w * f["size_btc"].to_numpy()
             idx = f["t"].to_numpy() + f["side"].to_numpy().astype(np.int64) * N
@@ -207,6 +213,7 @@ def main():
     res["chosen_lambda_bps"] = best_lam
     for df in (val, test):
         df["obi_dist"] = df[f"obi_dist_{best_lam}"]
+        df["obi_dist_stay"] = df[f"obi_dist_stay_{best_lam}"]   # same decay: isolates the reliability term
 
     # 5. information coefficients -----------------------------------------------------------------
     signals = BASELINES + OURS
@@ -225,6 +232,8 @@ def main():
             for h in HORIZONS:
                 comp[f"{ours}_vs_{base}_{h}s"] = block_bootstrap_ic_diff(test, ours, base, h, rng)
     res["ic_differences_test"] = comp
+    a, b_, h = PRIMARY
+    res["primary_test"] = {"comparison": f"{a} vs {b_} at {h}s", **comp[f"{a}_vs_{b_}_{h}s"]}
 
     # 7. incremental value in a combined linear model (fit on val, evaluate on test) -----------------
     base_cols = ["obi_l1", "obi_dist", "ofi_5s", "trade_imb_5s"]
@@ -271,7 +280,8 @@ def charts(res, subs, test):
     # IC by horizon (test pooled)
     fig, ax = plt.subplots(figsize=(6.5, 3.8))
     pooled = res["ic"]["test_pooled"]
-    style = {"obi_stay": ("tab:red", "-", 2.2), "obi_fill": ("tab:orange", "-", 2.2)}
+    style = {"obi_dist_stay": ("tab:red", "-", 2.4), "obi_stay": ("tab:pink", "-", 1.6),
+             "obi_fill": ("tab:orange", "-", 1.6), "obi_dist": ("black", "-", 1.6)}
     for s, vals in pooled.items():
         c, ls, lw = style.get(s, (None, "--", 1.0))
         ax.plot(HORIZONS, [vals[h] for h in HORIZONS], marker="o", ls=ls, lw=lw, color=c, label=s)
