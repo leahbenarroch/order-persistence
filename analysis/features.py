@@ -7,9 +7,15 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
+# Original study (README sections 1-9). Do not change: its results are published.
 TRAIN_DAYS = ["2026-06-01", "2026-07-01", "2026-08-01"]
 VAL_DAYS = ["2026-09-01"]
 TEST_DAYS = ["2026-10-01", "2026-11-01"]   # touched once, at the very end
+
+# Extensions (PREREGISTRATION.md). Test days are locked: each phase uses them once, at its end.
+EXT_TRAIN_DAYS = ["2026-01-01", "2026-02-01", "2026-03-01", "2026-06-01", "2026-07-01", "2026-08-01"]
+EXT_VAL_DAYS = ["2026-09-01", "2026-10-01", "2026-11-01"]
+EXT_TEST_DAYS = ["2026-04-01", "2026-05-01", "2026-12-01"]
 HORIZONS = [1, 5, 30, 60]
 N = 86400
 STAY_H = 5.0                                 # "real" = not cancelled within this many seconds

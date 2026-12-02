@@ -73,3 +73,12 @@ def test_weighted_obi():
     of = pd.DataFrame({"t": [5, 5, 5], "side": [0, 1, 1], "size_btc": [3.0, 1.0, 1.0]})
     out = weighted_obi(of, np.array([1.0, 1.0, 0.0]))
     assert out[5] == pytest.approx((3 - 1) / (3 + 1)) and np.isnan(out[6])
+
+
+def test_extension_split_is_disjoint_and_keeps_original_test_days_out_of_test():
+    from analysis.features import (EXT_TEST_DAYS, EXT_TRAIN_DAYS, EXT_VAL_DAYS, TEST_DAYS,
+                                   TRAIN_DAYS, VAL_DAYS)
+    ext = [set(EXT_TRAIN_DAYS), set(EXT_VAL_DAYS), set(EXT_TEST_DAYS)]
+    assert all(not (a & b) for i, a in enumerate(ext) for b in ext[i + 1:])
+    assert not set(EXT_TEST_DAYS) & set(TRAIN_DAYS + VAL_DAYS + TEST_DAYS)   # never seen before
+    assert set(TEST_DAYS) <= set(EXT_VAL_DAYS)                              # old test days demoted
