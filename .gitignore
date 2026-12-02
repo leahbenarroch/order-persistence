@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+
+# Market data: never commit raw exchange data (size + exchange terms of use)
+data/
+step0/samples/
+step0/out_*.txt
+
+# OS
+.DS_Store
