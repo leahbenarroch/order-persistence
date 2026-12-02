@@ -66,6 +66,21 @@ def test_rate_limit_is_retried(tmp_path, monkeypatch):
     assert tardis.download_minute(tmp_path, "BTC-USD", dt.datetime(2026, 11, 1), fetch)[1] is True
 
 
+def test_read_timeout_is_retried(tmp_path, monkeypatch):
+    import socket
+    monkeypatch.setattr(tardis.time, "sleep", lambda s: None)
+    replies = [socket.timeout("The read operation timed out"), ConnectionResetError(),
+               body([{"type": "open", "sequence": 1}])]
+
+    def fetch(url):
+        r = replies.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    assert tardis.download_minute(tmp_path, "BTC-USD", dt.datetime(2026, 11, 1), fetch)[1] is True
+
+
 def test_quality_check_finds_sequence_gaps_and_counts_labels(tmp_path):
     minutes = tardis.day_minutes("2026-11-01")
     msgs = {0: [{"type": "full_snapshot", "sequence": 100, "bids": [["1", "1", "a"]], "asks": []},

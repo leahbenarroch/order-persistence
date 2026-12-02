@@ -59,7 +59,7 @@ def fetch_with_retry(fetch, url, attempts=6):
                 raise NotFree(url) from e
             if e.code not in (429, 500, 502, 503, 504) or i == attempts - 1:
                 raise
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
+        except OSError:  # URLError, connection resets, and socket.timeout (not TimeoutError on 3.9)
             if i == attempts - 1:
                 raise
         time.sleep(min(30, 2 ** i) * random.uniform(0.5, 1.0))
