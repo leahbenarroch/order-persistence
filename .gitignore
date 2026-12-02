@@ -13,3 +13,6 @@ step0/out_*.txt
 
 # OS
 .DS_Store
+
+# Local CI environments
+.ci/
