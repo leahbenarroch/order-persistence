@@ -142,7 +142,8 @@ def test_sequence_gap_invalidates_until_next_snapshot(tmp_path):
                    op(14, 1.5, "b", "buy", "100.00", "1"),   # 12, 13 missing
                    op(15, 2.5, "c", "buy", "100.00", "1"),
                    snap(20, [["100.00", "3", "B1"]], [["100.02", "1", "A1"]]),
-                   op(21, 3.5, "d", "buy", "100.01", "1")]
+                   op(21, 3.5, "d", "buy", "100.01", "1"),
+                   op(22, 4.5, "e", "sell", "100.05", "1")]
     r, stats, t = run(tmp_path, msgs)
     s = t["samples"].set_index("t")
     assert stats["seq_gaps"] == 1 and stats["seq_missing"] == 2
