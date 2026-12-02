@@ -83,6 +83,24 @@ def test_quality_check_finds_sequence_gaps_and_counts_labels(tmp_path):
     assert len(r["snapshots"]) == 1 and r["snapshots"][0]["bids"] == 1
 
 
+def test_empty_line_is_a_tardis_disconnect(tmp_path):
+    # real pattern (2026-10-01 23:39): an empty line, then a new snapshot a few seconds later
+    raw = (b"2026-10-01T00:00:00Z " + json.dumps({"type": "open", "sequence": 1}).encode() + b"\n"
+           + b"\n"
+           + b"2026-10-01T00:00:03Z " + json.dumps({"type": "full_snapshot", "sequence": 50,
+                                                    "bids": [], "asks": []}).encode() + b"\n"
+           + b"2026-10-01T00:00:04Z " + json.dumps({"type": "open", "sequence": 51}).encode() + b"\n")
+    for i, m in enumerate(tardis.day_minutes("2026-10-01")):
+        p = tardis.minute_path(tmp_path, "BTC-USD", m)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(gzip.compress(raw) if i == 0 else body([]))
+    events = [m["type"] for _, m in tardis.iter_day(tmp_path, "BTC-USD", "2026-10-01")]
+    assert events == ["open", tardis.DISCONNECT, "full_snapshot", "open"]
+    r = tardis.check_day(tmp_path, "BTC-USD", "2026-10-01")
+    assert r["disconnects"] == ["2026-10-01T00:00:00Z"]
+    assert r["seq_gaps"] == 0  # the snapshot resynchronises the stream
+
+
 def test_snapshot_recorded_after_newer_stream_messages_is_not_a_gap(tmp_path):
     # real Tardis pattern: stream seq 101..110 arrive, then a snapshot taken at seq 105, then 111
     first = [{"type": "open", "sequence": s} for s in range(101, 111)]

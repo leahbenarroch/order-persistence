@@ -102,21 +102,37 @@ def download_day(root, symbol, day, workers=8, fetch=http_get):
     return new
 
 
+DISCONNECT = "tardis_disconnect"
+
+
 def iter_day(root, symbol, day):
-    """Yield (tardis_receive_time_str, message_dict) for a downloaded day, in order."""
+    """Yield (tardis_receive_time_str, message_dict) for a downloaded day, in order.
+
+    Tardis writes an EMPTY line where its own connection to the exchange dropped. It is yielded
+    as {"type": "tardis_disconnect"} (timestamped with the previous line): the book is invalid
+    from there until the next full_snapshot.
+    """
+    last_ts = None
     for m in day_minutes(day):
         with gzip.open(minute_path(root, symbol, m), "rt") as f:
             for line in f:
+                if not line.strip():
+                    yield last_ts, {"type": DISCONNECT}
+                    continue
                 ts, _, js = line.partition(" ")
+                last_ts = ts
                 yield ts, json.loads(js)
 
 
 def check_day(root, symbol, day):
     """Data-quality report: message counts, sequence gaps, snapshots, done reasons."""
     counts, reasons = {}, {}
-    last_seq, gaps, missing_msgs, snapshots = None, [], 0, []
+    last_seq, gaps, missing_msgs, snapshots, disconnects = None, [], 0, [], []
     for ts, m in iter_day(root, symbol, day):
         t = m.get("type")
+        if t == DISCONNECT:
+            disconnects.append(ts)
+            continue
         counts[t] = counts.get(t, 0) + 1
         if t == "done":
             reasons[m.get("reason")] = reasons.get(m.get("reason"), 0) + 1
@@ -140,7 +156,8 @@ def check_day(root, symbol, day):
         if last_seq is None or seq > last_seq:
             last_seq = seq
     return {"day": day, "symbol": symbol, "messages": sum(counts.values()), "types": counts,
-            "done_reasons": reasons, "snapshots": snapshots, "seq_gaps": len(gaps),
+            "done_reasons": reasons, "snapshots": snapshots, "disconnects": disconnects,
+            "seq_gaps": len(gaps),
             "missing_messages": missing_msgs, "first_gaps": gaps[:10]}
 
 
@@ -161,9 +178,10 @@ def main():
         report = check_day(args.out, args.symbol, day)
         rpath = minute_path(args.out, args.symbol, day_minutes(day)[0]).parent / "quality.json"
         rpath.write_text(json.dumps(report, indent=1))
-        log.info("%s: %d new minutes; %d messages, %d sequence gaps (%d missing), %d snapshots, done=%s",
-                 day, new, report["messages"], report["seq_gaps"], report["missing_messages"],
-                 len(report["snapshots"]), report["done_reasons"])
+        log.info("%s: %d new minutes; %d messages, %d sequence gaps (%d missing), %d snapshots, "
+                 "%d disconnects, done=%s", day, new, report["messages"], report["seq_gaps"],
+                 report["missing_messages"], len(report["snapshots"]), len(report["disconnects"]),
+                 report["done_reasons"])
 
 
 if __name__ == "__main__":
