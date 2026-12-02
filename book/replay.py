@@ -103,6 +103,8 @@ ROW_SCHEMA = pa.schema([
 ORDER_SCHEMA = pa.schema([
     ("order", i64), ("side", i8), ("price", i64), ("size_open", i64),
     ("t_open", f64), ("t_end", f64), ("reason", pa.string()), ("filled", i64), ("n_changes", i32),
+    ("size_end", i64),     # remaining size when the order ended (0 if fully filled)
+    ("mid_end", f64),      # mid price in cents when the order ended (NaN if unknown)
 ])
 CENSORED, FILLED, CANCELED, LOST, OTHER = 0, 1, 2, 3, 4
 REASON_CODE = {"filled": FILLED, "canceled": CANCELED}
@@ -134,6 +136,7 @@ class Replayer:
         self.o_side, self.o_px, self.o_sz0 = array.array("b"), array.array("q"), array.array("q")
         self.o_topen, self.o_tend = array.array("d"), array.array("d")
         self.o_reason, self.o_filled, self.o_nchg = array.array("b"), array.array("q"), array.array("i")
+        self.o_szend, self.o_midend = array.array("q"), array.array("d")
         # flow since last sample
         self.buy_vol = self.sell_vol = self.n_trades = self.adds = self.cancels = 0
         self.stats = collections.Counter()
@@ -145,12 +148,19 @@ class Replayer:
         self.o_side.append(side); self.o_px.append(price); self.o_sz0.append(size)
         self.o_topen.append(t_open); self.o_tend.append(math.nan); self.o_reason.append(CENSORED)
         self.o_filled.append(0); self.o_nchg.append(0)
+        self.o_szend.append(0); self.o_midend.append(math.nan)
         return k
 
-    def _end(self, k, reason, t):
+    def _mid(self):
+        b, a = self.book.best(BID), self.book.best(ASK)
+        return (b + a) / 2.0 if b is not None and a is not None else math.nan
+
+    def _end(self, k, reason, t, size_end=0, mid=math.nan):
         if self.o_reason[k] == CENSORED:
             self.o_reason[k] = reason
             self.o_tend[k] = t
+            self.o_szend[k] = size_end or 0
+            self.o_midend[k] = mid
 
     # -------------------------------------------------------------- message handling
     def on_disconnect(self):
@@ -202,8 +212,7 @@ class Replayer:
             k = self.key_of.get(m["order_id"])
             if k is not None and k in book:
                 self.stats["open_duplicate"] += 1
-                book.remove(k)
-                self._end(k, LOST, tm)
+                self._end(k, LOST, tm, book.remove(k))
             k = self._new_order(m["order_id"], side, price, size, tm)
             book.add(k, side, price, size)
             self.adds += 1
@@ -213,8 +222,8 @@ class Replayer:
                 self.stats["done_not_resting"] += 1   # e.g. taker orders that never rested
                 return
             # a full fill via 'match' already removed the order; 'done' still sets its label
-            book.remove(k)
-            self._end(k, REASON_CODE.get(m.get("reason"), OTHER), tm)
+            mid = self._mid()
+            self._end(k, REASON_CODE.get(m.get("reason"), OTHER), tm, book.remove(k), mid)
             if m.get("reason") == "canceled":
                 self.cancels += 1
         elif typ == "match":
@@ -242,7 +251,7 @@ class Replayer:
             self.o_nchg[k] += 1
             if k not in book:
                 self.key_of.pop(m["order_id"], None)
-                self._end(k, CANCELED, tm)
+                self._end(k, CANCELED, tm, 0, self._mid())
         # 'received' and others do not change the resting book
 
     def _load_snapshot(self, m):
@@ -273,7 +282,7 @@ class Replayer:
         self.stats["resync_lost_orders"] += len(prev_keys)
         self.stats["resync_mismatched_orders"] += mismatched
         for k in prev_keys:     # only known to be alive until the outage began
-            self._end(k, LOST, self.invalid_since)
+            self._end(k, LOST, self.invalid_since, old.size_of(k))
         live = {k for k in new.where}
         self.key_of = {oid: k for oid, k in self.key_of.items() if k in live}
         self.book = new
@@ -360,6 +369,8 @@ class Replayer:
             "reason": reason.cast(pa.string()),
             "filled": np.frombuffer(self.o_filled, dtype=np.int64),
             "n_changes": np.frombuffer(self.o_nchg, dtype=np.int32),
+            "size_end": np.frombuffer(self.o_szend, dtype=np.int64),
+            "mid_end": np.frombuffer(self.o_midend, dtype=np.float64),
         }, schema=ORDER_SCHEMA), self.out_dir / "orders.parquet", compression="zstd")
         (self.out_dir / "stats.json").write_text(json.dumps(dict(self.stats), indent=1))
         return dict(self.stats)

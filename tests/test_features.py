@@ -82,3 +82,26 @@ def test_extension_split_is_disjoint_and_keeps_original_test_days_out_of_test():
     assert all(not (a & b) for i, a in enumerate(ext) for b in ext[i + 1:])
     assert not set(EXT_TEST_DAYS) & set(TRAIN_DAYS + VAL_DAYS + TEST_DAYS)   # never seen before
     assert set(TEST_DAYS) <= set(EXT_VAL_DAYS)                              # old test days demoted
+
+
+def test_chain_label_rescues_a_repriced_order():
+    # order cancelled 1 s after t (y_stay = 0), but its chain lives on past t + 5 s
+    rows = pd.DataFrame({"t": [100.0], "order": [0], "side": [0], "dist_bps": [0.5], "level_rank": [0],
+                         "queue_ahead": [0], "level_size": [10**8], "size": [10**8], "age": [1.0],
+                         "n_changes": [0], "size_vs_open": [1.0]})
+    orders = pd.DataFrame({"reason": ["canceled", "censored"], "t_end": [101.0, np.nan]})
+    fills = pd.DataFrame({"order": [], "t": []})
+    chain = (np.array([np.nan, np.nan]), np.array(["censored", "censored"]), np.array([-np.inf, -np.inf]))
+    f = order_frame(rows, orders, fills, market_context(samples()), chain=chain).iloc[0]
+    assert f["y_stay"] == 0 and f["y_stay_chain"] == 1
+
+
+def test_chain_label_equals_order_label_without_links():
+    rows = pd.DataFrame({"t": [100.0, 100.0], "order": [0, 1], "side": [0, 1], "dist_bps": [0.5, 0.5],
+                         "level_rank": [0, 0], "queue_ahead": [0, 0], "level_size": [10**8] * 2,
+                         "size": [10**8] * 2, "age": [1.0, 1.0], "n_changes": [0, 0], "size_vs_open": [1.0, 1.0]})
+    orders = pd.DataFrame({"reason": ["canceled", "filled"], "t_end": [101.0, 130.0]})
+    fills = pd.DataFrame({"order": [1], "t": [130.0]})
+    chain = (orders["t_end"].to_numpy(), orders["reason"].to_numpy(), np.array([-np.inf, 130.0]))
+    f = order_frame(rows, orders, fills, market_context(samples()), chain=chain)
+    assert (f["y_stay"] == f["y_stay_chain"]).all()

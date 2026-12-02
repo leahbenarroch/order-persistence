@@ -206,3 +206,18 @@ def test_lost_order_ends_when_the_outage_began_not_at_resync(tmp_path):
     r, stats, t = run(tmp_path, msgs)
     lost = t["orders"][t["orders"]["reason"] == "lost"]
     assert len(lost) == 2 and np.allclose(lost["t_end"], 1.2)
+
+
+def test_orders_record_remaining_size_and_mid_at_end(tmp_path):
+    msgs = BASE + [op(11, 0.1, "x", "buy", "100.00", "2"),
+                   match(12, 0.2, "x", "buy", "0.5"),
+                   done(13, 0.3, "x", "canceled"),
+                   op(14, 0.4, "y", "sell", "100.02", "1"),
+                   match(15, 0.5, "y", "sell", "1", "100.02"),
+                   done(16, 0.5, "y", "filled")]
+    r, stats, t = run(tmp_path, msgs)
+    o = t["orders"]
+    x = o[o["reason"] == "canceled"].iloc[0]
+    assert x["size_end"] == 150_000_000 and x["mid_end"] == pytest.approx(10001.0)
+    y = o[o["reason"] == "filled"].iloc[0]
+    assert y["size_end"] == 0

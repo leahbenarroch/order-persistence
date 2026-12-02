@@ -90,7 +90,19 @@ def market_context(samples):
     return c
 
 
-def order_frame(rows, orders, fills, ctx):
+def stay_label(t, reason, t_end, last_fill, last_valid):
+    """1 = still there (or traded) STAY_H seconds after t; 0 = cancelled within STAY_H without trading
+    after t; NaN = unknown. Shared by y_stay (single order) and y_stay_chain (replacement chain)."""
+    y = np.full(len(t), np.nan)
+    cancelled_soon = (reason == "canceled") & (t_end <= t + STAY_H) & ~(last_fill > t)
+    survives = (t_end > t + STAY_H) | (reason == "filled") | (last_fill > t)
+    survives |= (reason == "censored") & (t + STAY_H <= last_valid)
+    y[survives] = 1.0
+    y[cancelled_soon] = 0.0
+    return y
+
+
+def order_frame(rows, orders, fills, ctx, chain=None):
     """Order rows with features and two labels:
        y_fill: the order trades (any fill) after t before being cancelled
        y_stay: the order is NOT cancelled within STAY_H seconds after t (fills count as real)
@@ -113,13 +125,7 @@ def order_frame(rows, orders, fills, ctx):
     y_fill[lf_k > t] = 1.0
 
     last_valid = ctx.loc[ctx["valid"], "t"].max()
-    y_stay = np.full(len(r), np.nan)
-    # cancelled within the horizon without trading again first = not real liquidity
-    cancelled_soon = (reason == "canceled") & (t_end <= t + STAY_H) & ~(lf_k > t)
-    survives = (t_end > t + STAY_H) | (reason == "filled") | (lf_k > t)
-    survives |= (reason == "censored") & (t + STAY_H <= last_valid)
-    y_stay[survives] = 1.0
-    y_stay[cancelled_soon] = 0.0
+    y_stay = stay_label(t, reason, t_end, lf_k, last_valid)
 
     side = r["side"].to_numpy()
     f = pd.DataFrame({
@@ -143,6 +149,9 @@ def order_frame(rows, orders, fills, ctx):
         "cancels_1s": ctx["cancels_1s"].to_numpy()[ti],
         "y_fill": y_fill, "y_stay": y_stay,
     })
+    if chain is not None:   # (end time, end reason, last fill in chain) per order, see analysis.replacements
+        c_end, c_reason, c_fill = chain
+        f["y_stay_chain"] = stay_label(t, c_reason[k], c_end[k], c_fill[k], last_valid)
     return f
 
 
