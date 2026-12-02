@@ -4,16 +4,42 @@
 cancelled before they ever trade. Does an imbalance signal weighted by each order's
 *estimated probability of being filled* predict short-term price moves better than the standard one?
 
-**Status:** 🚧 Work in progress. Step 0 (data source) and Step 1 (collector) done.
+**Status:** 🚧 Work in progress. Data pipeline done (historical + live).
+
+## Data
+
+**Main dataset: historical Coinbase BTC-USD L3 from [Tardis.dev](https://tardis.dev).** Coinbase's live
+order-by-order feed now requires an institutional login, but Tardis archives it and serves the first day
+of each month for free. Six days, spread across six months (different market regimes):
+2026-06-01 … 2026-11-01. Each day ≈ 27M messages, one full book snapshot (~100k resting orders),
+exchange sequence numbers, and an explicit `done.reason` ∈ {`filled`, `canceled`} for every order.
+
+| 2026-11-01 (first day checked) | |
+|---|---|
+| Messages | 26.6M (received 8.5M, open 8.2M, done 8.5M, change 1.1M, match 0.3M) |
+| Orders ended `canceled` vs `filled` | 8.19M vs 0.32M (**96% cancelled**) |
+| Sequence gaps | **0** |
+| Download time / size | ~3 min / ~0.75 GB compressed |
+
+```bash
+.venv/bin/python -m history.tardis --days 2026-11-01 2026-10-01   # resumable, writes quality.json per day
+```
+
+Data-quality note: Tardis records the REST snapshot ~2 s *after* stream messages with higher sequence
+numbers. Those messages are not a gap: the rebuilder must apply buffered messages with
+`sequence > snapshot.sequence` on top of the snapshot (covered by a test).
+
+**Secondary: own live collector (Bitstamp)**, below, for live recording and a fresh out-of-sample check.
 
 ## Plan
 
 1. **Step 0: choose a data source** with order-by-order (L3) data ✅
 2. **Collector:** record the live L3 feed continuously (reconnects, gap markers, compressed hourly files) ✅
-3. Book rebuilder: replay events into an L3 book with FIFO queue positions, validated against REST snapshots
-4. Order lifecycle table: every order with its outcome (filled / cancelled / censored)
-5. Fill-probability model: logistic regression → gradient boosting → survival model
-6. Signals and evaluation vs. strong baselines (naive OBI, distance-weighted OBI, OFI, microprice),
+3. **Historical data:** Coinbase L3 via Tardis: downloader ✅, 2026-11-01 quality-checked ✅, 5 more days downloading
+4. Book rebuilder: replay events into an L3 book with FIFO queue positions, validated against snapshots
+5. Order lifecycle table: every order with its outcome (filled / cancelled / censored)
+6. Fill-probability model: logistic regression → gradient boosting → survival model
+7. Signals and evaluation vs. strong baselines (naive OBI, distance-weighted OBI, OFI, microprice),
    out-of-sample by date, with fees and latency
 
 ## Step 0 results: which feed?
