@@ -13,7 +13,7 @@ consistent with repricing** rather than withdrawal (inferred without trader iden
 chance matches), and finds that reliability helps predict passive fills only negligibly
 (AUC +0.0008).
 
-[![tests](https://github.com/leahbenarroch/order-reliability-/actions/workflows/tests.yml/badge.svg)](https://github.com/leahbenarroch/order-reliability-/actions/workflows/tests.yml)
+[![tests](https://github.com/leahbenarroch/order-persistence/actions/workflows/tests.yml/badge.svg)](https://github.com/leahbenarroch/order-persistence/actions/workflows/tests.yml)
 
 > **Highlights**
 >
@@ -162,7 +162,7 @@ All signals are computed every second and compared on the same seconds.
 
 - **Primary test:** `obi_dist_stay` against `obi_dist` at the 5 s horizon. Both use the same λ, so only the
   reliability term differs. The test was committed
-  ([17f1e0a](https://github.com/leahbenarroch/order-reliability-/commit/17f1e0a)) before any
+  ([17f1e0a](https://github.com/leahbenarroch/order-persistence/commit/17f1e0a)) before any
   test-day result was computed.
 - **Metric:** Spearman information coefficient (IC) between a signal at second *t* and the mid-price
   return from *t* to *t + h*, for *h* = 1, 5, 30 and 60 s. A return is used only if every second in
@@ -282,7 +282,7 @@ tradeable at these costs.
 
 After the main study, three follow-up hypotheses were written down in
 [PREREGISTRATION.md](PREREGISTRATION.md) and committed
-([db693d6](https://github.com/leahbenarroch/order-reliability-/commit/db693d6)) before any of them was
+([db693d6](https://github.com/leahbenarroch/order-persistence/commit/db693d6)) before any of them was
 implemented. They were tested once on three days never used before: **2026-04-01, 2026-05-01 and
 2026-12-01**. Models are trained on Jan, Feb, Mar, Jun, Jul and Aug; free parameters are chosen on Sep, Oct
 and Nov. Each hypothesis is decided with a 98.33% confidence interval (Bonferroni over three). Validation
