@@ -109,7 +109,7 @@ ORDER_SCHEMA = pa.schema([
 CENSORED, FILLED, CANCELED, LOST, OTHER = 0, 1, 2, 3, 4
 REASON_CODE = {"filled": FILLED, "canceled": CANCELED}
 REASON_NAME = ["censored", "filled", "canceled", "lost", "other"]
-FILL_SCHEMA = pa.schema([("order", i64), ("t", f64), ("size", i64)])
+FILL_SCHEMA = pa.schema([("order", i64), ("t", f64), ("size", i64), ("price", i64)])   # price in cents
 
 
 class Replayer:
@@ -238,7 +238,7 @@ class Replayer:
                 self.stats["match_unknown_maker"] += 1
                 return
             self.o_filled[k] += size
-            self.fills.append(k, tm, size)
+            self.fills.append(k, tm, size, px(m["price"]))
         elif typ == "change":
             k = self.key_of.get(m["order_id"])
             if k is None or k not in book:

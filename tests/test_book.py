@@ -221,3 +221,9 @@ def test_orders_record_remaining_size_and_mid_at_end(tmp_path):
     assert x["size_end"] == 150_000_000 and x["mid_end"] == pytest.approx(10001.0)
     y = o[o["reason"] == "filled"].iloc[0]
     assert y["size_end"] == 0
+
+
+def test_fills_record_trade_price(tmp_path):
+    msgs = BASE + [match(11, 0.5, "A1", "sell", "0.3", "100.02")]
+    r, stats, t = run(tmp_path, msgs)
+    assert t["fills"]["price"].tolist() == [10002]
