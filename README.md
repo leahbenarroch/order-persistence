@@ -1,27 +1,31 @@
 # Order Persistence and Price Discovery in Limit Order Books
 
-A study of 362 million Coinbase BTC-USD order-book messages. The question: does knowing which resting
+A study of Coinbase BTC-USD order-book messages: 362 million in the main six-day study and 742 million
+across all 12 days. The question: does knowing which resting
 orders will *persist* (rather than be cancelled within seconds) improve short-term price prediction?
 Throughout, an order's **reliability** means its predicted probability of persisting.
 
 **Short answer:** which orders persist is highly predictable (AUC up to 0.93 on unseen days), but
 weighting the order book by it does **not** improve price prediction. The pre-registered test finds a small,
 statistically significant *decrease* in predictive power. A pre-registered follow-up on three new days
-confirms this, shows that **26–37% of never-filled cancellations are repricings rather than withdrawals**
-(after subtracting chance links), and finds that reliability helps predict passive fills only negligibly
+confirms this, estimates that **26–37% of never-filled cancellations on the three held-out test days are
+consistent with repricing** rather than withdrawal (inferred without trader identities, after subtracting
+chance matches), and finds that reliability helps predict passive fills only negligibly
 (AUC +0.0008).
 
 [![tests](https://github.com/leahbenarroch/order-reliability-/actions/workflows/tests.yml/badge.svg)](https://github.com/leahbenarroch/order-reliability-/actions/workflows/tests.yml)
 
 > **Highlights**
 >
-> - **Built** an order-by-order (L3) replay of the Coinbase BTC-USD book from 362M messages over 12 days.
->   Every one of the 7M+ trades hits the front of the best queue, and all consistency checks pass on every day.
+> - **Built** an order-by-order (L3) replay of the Coinbase BTC-USD book: 362M messages in the six-day main
+>   study, extended to 742M messages over 12 days. All 7,973,236 trades hit the front of the best queue, and
+>   all consistency checks pass on every day.
 > - **Predicted** order persistence on unseen days: AUC 0.82 for "not cancelled within 5 s" and 0.93 for
 >   "trades before being cancelled", against 0.57 and 0.66 for distance from mid alone.
 > - **Tested** three pre-registered ways of using persistence for 5 s price prediction. All three are
 >   significantly *worse* than the plain signal, so the result is reported as a negative one.
-> - **Found** that 16–37% of never-filled cancellations are repricings (placebo: 2–6%), and isolated a
+> - **Estimated** that 16–37% of never-filled cancellations across the six validation and test days are
+>   consistent with repricing (placebo: 2–6%), and isolated a
 >   100 ms cancel pattern of about one million orders a day that is almost never repriced.
 > - **Measured** the execution use case: persistence improves passive fill prediction by only +0.0008 AUC.
 
@@ -307,7 +311,9 @@ later estimates chance links.
 | 2026-05-01 (test) | 43.3% | 6.2% | 0.06M, 45.3% |
 | 2026-12-01 (test) | 29.5% | 3.5% | 1.08M, 2.7% |
 
-- **16–37% of never-filled cancellations are repricings** after subtracting the placebo rate. Chains are
+- **An estimated 16–37% of never-filled cancellations are consistent with repricing** after subtracting the
+  placebo rate (26–37% on the three test days). These are inferred links, since trader identities are not
+  available. Chains are
   typically 2–3 orders long, and on the validation days 1% of chains contain 18 or more orders.
 - **The 100 ms spike is mostly not repricing.** From September onwards about one million cancellations per
   day happen at exactly 100 ms and almost none of them are replaced (below the placebo rate). On April
@@ -381,7 +387,8 @@ Extensions:
 - **Definitions fixed in code before any run but not written in the pre-registration:** the 100 ms spike
   window (lifetime within ±1 ms of 100 ms), and orienting `obi_l1` to the virtual order's own side in Phase 3.
 - **Phase 3 caveat:** the reliability model's training features use P(stay) from a model fitted on the
-  same training days, so they are slightly in-sample there. This biases against H3, not for it.
+  same training days, so they are slightly in-sample there. This introduces a potential train–test
+  discrepancy in the second-stage model; cross-fitting the first-stage predictions would address it.
 - **Test-day choice:** 2026-04-01 and 2026-05-01 lie between training days in time; only 2026-12-01 is a
   strictly forward test, and it is reported separately.
 
