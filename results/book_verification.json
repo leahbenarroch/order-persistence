@@ -28,5 +28,37 @@
   "matches": 317946,
   "matches_fully_consistent_share": 1.0,
   "examples": []
+ },
+ "2026-01-01": {
+  "matches": 320115,
+  "matches_fully_consistent_share": 1.0,
+  "examples": []
+ },
+ "2026-02-01": {
+  "matches": 744183,
+  "matches_fully_consistent_share": 1.0,
+  "examples": []
+ },
+ "2026-03-01": {
+  "matches": 621229,
+  "matches_fully_consistent_share": 1.0,
+  "examples": []
+ },
+ "2026-04-01": {
+  "matches": 738670,
+  "matches_fully_consistent_share": 1.0,
+  "examples": []
+ },
+ "2026-05-01": {
+  "matches": 846726,
+  "matches_fully_consistent_share": 1.0,
+  "examples": []
+ },
+ "2026-12-01": {
+  "matches": 1169659,
+  "time_backwards": 2,
+  "time_backwards_max_ms": 6549,
+  "matches_fully_consistent_share": 1.0,
+  "examples": []
  }
 }

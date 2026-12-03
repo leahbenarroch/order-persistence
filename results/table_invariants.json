@@ -1,4 +1,197 @@
 {
+ "2026-01-01": {
+  "samples_rows_is_86400": 0,
+  "samples_t_not_0_to_86399": 0,
+  "valid_share": 0.99993,
+  "spread_below_1_tick": 0,
+  "depth_not_monotone": 0,
+  "l1_size_above_depth_5bps": 0,
+  "orders_t_end_before_open": 0,
+  "orders_filled_more_than_size": 1891,
+  "fills_unknown_order": 0,
+  "fill_volume_vs_trade_volume_diff_btc": 0.0,
+  "orders_labelled_filled": 92756,
+  "tardis_done_filled_incl_takers": 326794,
+  "filled_orders_exceed_tardis_count": 0,
+  "orders_cancelled": 6181379,
+  "tardis_done_canceled": 6258869,
+  "reason_counts": {
+   "canceled": 6181379,
+   "censored": 118467,
+   "filled": 92756
+  },
+  "replay_stats": {
+   "snapshots": 1,
+   "resync_lost_orders": 0,
+   "resync_mismatched_orders": 0,
+   "done_not_resting": 311282,
+   "change_unknown": 12,
+   "messages": 20896474,
+   "seconds": 126.2
+  },
+  "dist_out_of_window": 0,
+  "queue_ahead_inconsistent": 0,
+  "negative_age": 0,
+  "rank_negative": 0,
+  "rows_in_invalid_seconds": 0,
+  "rows": 13095785
+ },
+ "2026-02-01": {
+  "samples_rows_is_86400": 0,
+  "samples_t_not_0_to_86399": 0,
+  "valid_share": 0.99959,
+  "spread_below_1_tick": 0,
+  "depth_not_monotone": 0,
+  "l1_size_above_depth_5bps": 0,
+  "orders_t_end_before_open": 0,
+  "orders_filled_more_than_size": 17349,
+  "fills_unknown_order": 0,
+  "fill_volume_vs_trade_volume_diff_btc": 0.0,
+  "orders_labelled_filled": 436127,
+  "tardis_done_filled_incl_takers": 770652,
+  "filled_orders_exceed_tardis_count": 0,
+  "orders_cancelled": 24201203,
+  "tardis_done_canceled": 24561061,
+  "reason_counts": {
+   "canceled": 24201203,
+   "filled": 436127,
+   "censored": 96640,
+   "lost": 716
+  },
+  "replay_stats": {
+   "snapshots": 3,
+   "resync_lost_orders": 716,
+   "resync_mismatched_orders": 15,
+   "done_not_resting": 693427,
+   "disconnects": 3,
+   "invalidated_disconnect": 2,
+   "change_unknown": 8,
+   "messages": 80902563,
+   "seconds": 422.6
+  },
+  "dist_out_of_window": 0,
+  "queue_ahead_inconsistent": 0,
+  "negative_age": 0,
+  "rank_negative": 0,
+  "rows_in_invalid_seconds": 0,
+  "rows": 11672575
+ },
+ "2026-03-01": {
+  "samples_rows_is_86400": 0,
+  "samples_t_not_0_to_86399": 0,
+  "valid_share": 0.99997,
+  "spread_below_1_tick": 0,
+  "depth_not_monotone": 0,
+  "l1_size_above_depth_5bps": 1,
+  "orders_t_end_before_open": 0,
+  "orders_filled_more_than_size": 2097,
+  "fills_unknown_order": 0,
+  "fill_volume_vs_trade_volume_diff_btc": 0.005,
+  "orders_labelled_filled": 341104,
+  "tardis_done_filled_incl_takers": 642639,
+  "filled_orders_exceed_tardis_count": 0,
+  "orders_cancelled": 25020635,
+  "tardis_done_canceled": 25323385,
+  "reason_counts": {
+   "canceled": 25020635,
+   "filled": 341104,
+   "censored": 116128
+  },
+  "replay_stats": {
+   "snapshots": 1,
+   "resync_lost_orders": 0,
+   "resync_mismatched_orders": 0,
+   "done_not_resting": 604098,
+   "messages": 81086460,
+   "seconds": 424.5
+  },
+  "dist_out_of_window": 0,
+  "queue_ahead_inconsistent": 0,
+  "negative_age": 0,
+  "rank_negative": 0,
+  "rows_in_invalid_seconds": 0,
+  "rows": 14174543
+ },
+ "2026-04-01": {
+  "samples_rows_is_86400": 0,
+  "samples_t_not_0_to_86399": 0,
+  "valid_share": 0.99986,
+  "spread_below_1_tick": 0,
+  "depth_not_monotone": 0,
+  "l1_size_above_depth_5bps": 0,
+  "orders_t_end_before_open": 0,
+  "orders_filled_more_than_size": 2554,
+  "fills_unknown_order": 0,
+  "fill_volume_vs_trade_volume_diff_btc": 0.00238953,
+  "orders_labelled_filled": 438584,
+  "tardis_done_filled_incl_takers": 760531,
+  "filled_orders_exceed_tardis_count": 0,
+  "orders_cancelled": 24291140,
+  "tardis_done_canceled": 24483730,
+  "reason_counts": {
+   "canceled": 24291140,
+   "filled": 438584,
+   "censored": 119214,
+   "lost": 256
+  },
+  "replay_stats": {
+   "snapshots": 3,
+   "resync_lost_orders": 256,
+   "resync_mismatched_orders": 20,
+   "done_not_resting": 512684,
+   "change_unknown": 6329,
+   "disconnects": 2,
+   "invalidated_disconnect": 2,
+   "messages": 78884684,
+   "seconds": 421.2
+  },
+  "dist_out_of_window": 0,
+  "queue_ahead_inconsistent": 0,
+  "negative_age": 0,
+  "rank_negative": 0,
+  "rows_in_invalid_seconds": 0,
+  "rows": 22641332
+ },
+ "2026-05-01": {
+  "samples_rows_is_86400": 0,
+  "samples_t_not_0_to_86399": 0,
+  "valid_share": 0.99985,
+  "spread_below_1_tick": 0,
+  "depth_not_monotone": 0,
+  "l1_size_above_depth_5bps": 0,
+  "orders_t_end_before_open": 0,
+  "orders_filled_more_than_size": 2189,
+  "fills_unknown_order": 0,
+  "fill_volume_vs_trade_volume_diff_btc": 2.6e-07,
+  "orders_labelled_filled": 225318,
+  "tardis_done_filled_incl_takers": 861284,
+  "filled_orders_exceed_tardis_count": 0,
+  "orders_cancelled": 16117285,
+  "tardis_done_canceled": 16249228,
+  "reason_counts": {
+   "canceled": 16117285,
+   "filled": 225318,
+   "censored": 120115,
+   "lost": 181
+  },
+  "replay_stats": {
+   "snapshots": 2,
+   "resync_lost_orders": 181,
+   "resync_mismatched_orders": 9,
+   "done_not_resting": 766027,
+   "change_unknown": 18,
+   "disconnects": 1,
+   "invalidated_disconnect": 1,
+   "messages": 53350583,
+   "seconds": 288.9
+  },
+  "dist_out_of_window": 0,
+  "queue_ahead_inconsistent": 0,
+  "negative_age": 0,
+  "rank_negative": 0,
+  "rows_in_invalid_seconds": 0,
+  "rows": 17048006
+ },
  "2026-06-01": {
   "samples_rows_is_86400": 0,
   "samples_t_not_0_to_86399": 0,
@@ -30,7 +223,7 @@
    "disconnects": 11,
    "invalidated_disconnect": 11,
    "messages": 82579216,
-   "seconds": 337.8
+   "seconds": 431.6
   },
   "dist_out_of_window": 0,
   "queue_ahead_inconsistent": 0,
@@ -70,7 +263,7 @@
    "invalidated_disconnect": 3,
    "change_unknown": 5,
    "messages": 84344376,
-   "seconds": 334.2
+   "seconds": 425.3
   },
   "dist_out_of_window": 0,
   "queue_ahead_inconsistent": 0,
@@ -107,7 +300,7 @@
    "done_not_resting": 275796,
    "change_unknown": 309,
    "messages": 42650000,
-   "seconds": 202.4
+   "seconds": 229.7
   },
   "dist_out_of_window": 0,
   "queue_ahead_inconsistent": 0,
@@ -147,7 +340,7 @@
    "disconnects": 12,
    "invalidated_disconnect": 12,
    "messages": 64621012,
-   "seconds": 279.2
+   "seconds": 281.2
   },
   "dist_out_of_window": 0,
   "queue_ahead_inconsistent": 0,
@@ -187,7 +380,7 @@
    "disconnects": 1,
    "invalidated_disconnect": 1,
    "messages": 61355726,
-   "seconds": 257.8
+   "seconds": 261.1
   },
   "dist_out_of_window": 0,
   "queue_ahead_inconsistent": 0,
@@ -224,7 +417,7 @@
    "done_not_resting": 268134,
    "change_unknown": 3,
    "messages": 26647603,
-   "seconds": 128.3
+   "seconds": 130.3
   },
   "dist_out_of_window": 0,
   "queue_ahead_inconsistent": 0,
@@ -232,5 +425,46 @@
   "rank_negative": 0,
   "rows_in_invalid_seconds": 0,
   "rows": 11630356
+ },
+ "2026-12-01": {
+  "samples_rows_is_86400": 0,
+  "samples_t_not_0_to_86399": 0,
+  "valid_share": 0.99921,
+  "spread_below_1_tick": 0,
+  "depth_not_monotone": 0,
+  "l1_size_above_depth_5bps": 0,
+  "orders_t_end_before_open": 0,
+  "orders_filled_more_than_size": 1755,
+  "fills_unknown_order": 0,
+  "fill_volume_vs_trade_volume_diff_btc": 0.36279728,
+  "orders_labelled_filled": 707458,
+  "tardis_done_filled_incl_takers": 1199359,
+  "filled_orders_exceed_tardis_count": 0,
+  "orders_cancelled": 18804655,
+  "tardis_done_canceled": 19278973,
+  "reason_counts": {
+   "canceled": 18804655,
+   "filled": 707458,
+   "censored": 102725,
+   "lost": 2180
+  },
+  "replay_stats": {
+   "snapshots": 20,
+   "resync_lost_orders": 2180,
+   "resync_mismatched_orders": 187,
+   "done_not_resting": 954962,
+   "change_unknown": 205,
+   "disconnects": 19,
+   "invalidated_disconnect": 19,
+   "duplicate_or_old": 375,
+   "messages": 65146242,
+   "seconds": 282.3
+  },
+  "dist_out_of_window": 0,
+  "queue_ahead_inconsistent": 0,
+  "negative_age": 0,
+  "rank_negative": 0,
+  "rows_in_invalid_seconds": 0,
+  "rows": 18112648
  }
 }
