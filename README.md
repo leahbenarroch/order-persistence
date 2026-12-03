@@ -5,7 +5,11 @@ orders are *real* liquidity improve short-term price prediction?
 
 **Short answer:** which orders are real is highly predictable (AUC up to 0.93 on unseen days), but
 weighting the order book by it does **not** improve price prediction. The pre-registered test finds a small,
-statistically significant *decrease* in predictive power.
+statistically significant *decrease* in predictive power. A pre-registered follow-up on three new days
+confirms this, shows that **26–37% of "fake" cancellations are really repricings**, and finds that
+reliability helps predict passive fills only negligibly (AUC +0.0008).
+
+[![tests](https://github.com/leahbenarroch/order-reliability-/actions/workflows/tests.yml/badge.svg)](https://github.com/leahbenarroch/order-reliability-/actions/workflows/tests.yml)
 
 ## Contents
 
@@ -17,10 +21,11 @@ statistically significant *decrease* in predictive power.
 6. [Results](#6-results)
 7. [Interpretation](#7-interpretation)
 8. [Limitations and next steps](#8-limitations-and-next-steps)
-9. [Deviations from the original plan](#9-deviations-from-the-original-plan)
-10. [Reproducing the results](#10-reproducing-the-results)
-11. [Repository structure](#11-repository-structure)
-12. [Appendix: feed selection and live collector](#12-appendix-feed-selection-and-live-collector)
+9. [Extensions: pre-registered follow-up](#9-extensions-pre-registered-follow-up)
+10. [Deviations from the original plan](#10-deviations-from-the-original-plan)
+11. [Reproducing the results](#11-reproducing-the-results)
+12. [Repository structure](#12-repository-structure)
+13. [Appendix: feed selection and live collector](#13-appendix-feed-selection-and-live-collector)
 
 ---
 
@@ -234,17 +239,104 @@ tradeable at these costs.
 
 ## 8. Limitations and next steps
 
-- **Scope:** one asset, one exchange and six non-consecutive days. Large-tick assets, where queue position
-  matters more, may behave differently.
+- **Scope:** one asset and one exchange. The main study uses six non-consecutive days and the extensions
+  twelve. Large-tick assets, where queue position matters more, may behave differently.
 - **Sampling:** one-second sampling is coarse for a phenomenon that happens at 100 ms. Event-time
-  sampling is a natural next step.
+  sampling is the most promising next step.
 - **Decay grid:** λ landed at the edge of the grid (0.25 bps), which points to information concentrated
-  at the touch. Reliability features restricted to the first few orders of the best queue are a more
-  targeted test.
-- **Better use of the models:** reliability is likely more valuable for **execution** (will a passive
-  order be filled?) than for direction, where an AUC of 0.93 is directly useful.
+  at the touch. The extensions test this directly with reliability at the best price only (section 9.2),
+  and it does not help either.
+- **Execution:** the natural place for reliability is execution rather than direction. Section 9.3 tests
+  it for passive fills and finds a real but negligible gain.
+- **Participants:** without trader identifiers, repricings are inferred from timing, price and size. The
+  placebo bounds chance links, but some genuine repricings with larger changes are missed.
 
-## 9. Deviations from the original plan
+## 9. Extensions: pre-registered follow-up
+
+After the main study, three follow-up hypotheses were written down in
+[PREREGISTRATION.md](PREREGISTRATION.md) and committed
+([db693d6](https://github.com/leahbenarroch/order-reliability-/commit/db693d6)) before any of them was
+implemented. They were tested once on three days never used before: **2026-04-01, 2026-05-01 and
+2026-12-01**. Models are trained on Jan, Feb, Mar, Jun, Jul and Aug; free parameters are chosen on Sep, Oct
+and Nov. Each hypothesis is decided with a 98.33% confidence interval (Bonferroni over three). Validation
+results were committed before each test run.
+
+![Hypothesis results](results/extensions/hypotheses.png)
+
+| Hypothesis (test days, 5 s horizon) | Difference, 98.33% CI | Verdict |
+|---|---|---|
+| **H1** Replacement-aware reliability: distance × P(chain stays) vs distance (ΔIC) | −0.0108 [−0.0125, −0.0090] | Contradicted |
+| **H2** Reliable top of book: `obi_l1_rel` vs `obi_l1` (ΔIC) | −0.0131 [−0.0146, −0.0118] | Contradicted |
+| **H3** Passive fill model with effective queue vs raw queue (ΔAUC) | +0.0008 [+0.0001, +0.0015] | Supported, but negligible |
+
+### 9.1 Moved versus fake liquidity (Phase 1)
+
+A cancellation followed by a new order on the same side within 10 ms, within 2 bps of the price and within
+10% of the size is treated as a **repricing**, not a withdrawal. A placebo with the same rule shifted 1 s
+later estimates chance links.
+
+| Day | Linked to a replacement | Placebo | 100 ms spike: cancels, linked share |
+|---|---|---|---|
+| 2026-09-01 (val) | 26.4% | 3.0% | 1.30M, 1.7% |
+| 2026-10-01 (val) | 24.8% | 2.8% | 1.24M, 2.3% |
+| 2026-11-01 (val) | 18.8% | 2.3% | 0.98M, 0.7% |
+| 2026-04-01 (test) | 42.4% | 6.1% | 0.23M, 62.1% |
+| 2026-05-01 (test) | 43.3% | 6.2% | 0.06M, 45.3% |
+| 2026-12-01 (test) | 29.5% | 3.5% | 1.08M, 2.7% |
+
+- **16–37% of never-filled cancellations are repricings** after subtracting the placebo rate. Chains are
+  typically 2–3 orders long, and on the validation days 1% of chains contain 18 or more orders.
+- **The 100 ms spike is mostly not repricing.** From September onwards about one million cancellations per
+  day happen at exactly 100 ms and almost none of them are replaced (below the placebo rate). On April
+  and May the spike is much smaller and half of it is repricing. This looks like a specific "flickering"
+  algorithm that appeared during the period.
+- Treating repriced orders as still present improves the label (chain model AUC 0.857 on test days), but
+  **H1 is contradicted**: the reliability-weighted signal is worse on every test day (IC at 5 s: Apr 0.185
+  → 0.171, May 0.207 → 0.192, Dec 0.289 → 0.282).
+
+![Repricing share](results/extensions/repricing_share.png)
+
+### 9.2 Reliable top-of-book imbalance (Phase 2)
+
+The original study tested reliability against the distance-weighted signal, not against the best signal,
+top-of-book imbalance. `obi_l1_rel` weights each order at the best bid and ask by P(not cancelled within
+5 s). As a sanity check, the unweighted version recomputed from the rebuilt book matches `obi_l1` to 5 × 10⁻⁸.
+
+**H2 is contradicted**: −0.0131 at 5 s and −0.0188 at 1 s. The replacement-aware variant (−0.0092) and
+2026-12-01 alone (−0.0066) are also negative.
+
+### 9.3 Passive fill prediction (Phase 3)
+
+Every 5 seconds, a virtual order joins the back of the best bid and best ask queue. It is filled at the first
+later trade on its side against an order that was not ahead of it, or at a worse price. On test days,
+103,634 virtual orders filled within 1, 5 and 30 s in 26%, 57% and 82% of cases. Two identical classifiers
+predict a fill within 5 s, one with the raw queue ahead and one that also gets the **effective queue**
+(Σ P(stay) × size of the orders ahead).
+
+**H3 is supported but economically negligible**: AUC rises from 0.7126 to 0.7134. The gain is also
+significant at 1 s (+0.0014), not at 30 s (+0.0005), and not on 2026-12-01 alone (+0.0007,
+CI [−0.0003, +0.0016]). It was not significant on the validation days either (+0.0006). The size of the
+queue ahead already carries almost all the information; knowing which of those orders will leave adds
+very little.
+
+### 9.4 Exploratory checks (Phase 4, not pre-registered)
+
+- **Model choice:** a logistic regression reaches AUC 0.874 for "not cancelled within 5 s" on test days,
+  against 0.881 for gradient boosting. Most of the predictability is close to linear in the features.
+- **Calibration:** the model under-predicts staying on test days (mean prediction 0.636 vs 0.661 observed).
+  Isotonic recalibration fitted on validation days does not fix it (Brier 0.1319 → 0.1327), which suggests
+  the shift varies from day to day.
+
+### 9.5 What the extensions change
+
+The main conclusion holds on new data and under every variant tried: in three pre-registered
+price-prediction comparisons across two studies (the original primary test, H1 and H2), weighting the book
+by order reliability never improved price prediction. The
+extensions add two things. First, a decomposition of cancellations into repricings (a third or less) and
+genuine withdrawals, including a 100 ms withdrawal pattern. Second, the only measurable use of reliability
+is execution, and even there the gain is tiny.
+
+## 10. Deviations from the original plan
 
 - **Data source.** The original plan was to record weeks of live Bitstamp data with the collector in
   `collector/`. To finish in days, the analysis uses six historical Coinbase days instead. Coinbase
@@ -260,9 +352,19 @@ tradeable at these costs.
 - **Disclosure.** During debugging, descriptive statistics of 2026-11-01 (label rates, signal ranges) were
   inspected. No signal-versus-return result on any test day was looked at before the final run.
 
-## 10. Reproducing the results
+Extensions:
+- **Not done:** the survival model of time to cancellation (Phase 4) and all optional Phase 5 ideas
+  (behavioural clustering, 100 ms sampling, ETH-USD, market-making simulation).
+- **Definitions fixed in code before any run but not written in the pre-registration:** the 100 ms spike
+  window (lifetime within ±1 ms of 100 ms), and orienting `obi_l1` to the virtual order's own side in Phase 3.
+- **Phase 3 caveat:** the reliability model's training features use P(stay) from a model fitted on the
+  same training days, so they are slightly in-sample there. This biases against H3, not for it.
+- **Test-day choice:** 2026-04-01 and 2026-05-01 lie between training days in time; only 2026-12-01 is a
+  strictly forward test, and it is reported separately.
 
-Requires Python 3.9+, about 1 hour and about 5 GB of downloads.
+## 11. Reproducing the results
+
+Requires Python 3.9+, about 1 hour per six days of data and about 5 GB of downloads per six days.
 
 ```bash
 python3 -m venv .venv
@@ -275,10 +377,24 @@ DAYS="2026-06-01 2026-07-01 2026-08-01 2026-09-01 2026-10-01 2026-11-01"
 .venv/bin/python -m book.invariants --days $DAYS
 .venv/bin/python -m analysis.run                      # models, signals, results/ and charts
 .venv/bin/python -m analysis.describe                 # order lifetime statistics
-.venv/bin/python -m pytest                            # 52 tests
+.venv/bin/python -m pytest                            # 73 tests
 ```
 
-## 11. Repository structure
+Extensions (all 12 days: the six above plus 2026-01-01, 02-01, 03-01, 04-01, 05-01 and 12-01):
+
+```bash
+.venv/bin/python -m analysis.ext phase1 --split val   # validation run, any time
+.venv/bin/python -m analysis.ext phase1 --split test  # single test run (refuses to run twice)
+.venv/bin/python -m analysis.ext23 --split val
+.venv/bin/python -m analysis.ext23 --split test
+.venv/bin/python -m analysis.ext_charts
+```
+
+Checks: `scripts/ci.sh` runs the test suite in fresh environments on Python 3.9 and 3.12. GitHub Actions
+runs the same script on every push, and `scripts/install-hooks.sh` installs a pre-push hook that runs it
+locally first.
+
+## 12. Repository structure
 
 ```
 history/tardis.py       download 1-minute chunks (resumable, retried) and a per-day quality report
@@ -289,14 +405,20 @@ book/invariants.py      table-level consistency checks
 analysis/features.py    point-in-time features, labels, baseline signals and forward returns
 analysis/run.py         models, signals, IC, bootstrap, regimes, results and charts
 analysis/describe.py    order lifetime statistics
+analysis/replacements.py  link cancellations to replacements, chains, placebo (extensions, Phase 1)
+analysis/ext.py         extensions: shared models and statistics, Phase 1
+analysis/ext23.py       extensions: Phases 2, 3 and 4
+analysis/ext_charts.py  extension charts
+PREREGISTRATION.md      hypotheses and rules for the extensions, committed before they were run
 collector/              live Bitstamp L3 collector (not used for the results)
 step0/                  feed probes used to choose a data source
-tests/                  52 tests
-results/                summary JSON files and charts
+tests/                  73 tests
+results/                summary JSON files and charts (extensions in results/extensions/)
+scripts/                CI script run locally and on GitHub; pre-push hook installer
 deploy/                 systemd unit for running the collector on a server
 ```
 
-## 12. Appendix: feed selection and live collector
+## 13. Appendix: feed selection and live collector
 
 **Feed selection.** Live 30-second probes of BTC/USD order-by-order feeds found that Coinbase's `full` and
 `level3` channels require authentication, and that Bitfinex's raw book cannot distinguish fills from
