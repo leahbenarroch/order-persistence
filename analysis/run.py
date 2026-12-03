@@ -269,7 +269,7 @@ def main():
         "note": "edge must exceed half-spread x2 + 2 x taker fee (Coinbase top tier ~5 bps each side)",
     }
 
-    # 9. what makes an order 'real'? permutation importance on val rows ------------------------------
+    # 9. what makes an order persist? permutation importance on val rows ------------------------------
     s = pd.concat([subs[d] for d in VAL_DAYS], ignore_index=True)
     imp = {}
     for y in TARGETS:

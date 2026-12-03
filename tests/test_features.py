@@ -55,7 +55,7 @@ def frame(reason, t_end, fills_t=(), t=100.0):
 
 
 @pytest.mark.parametrize("reason,t_end,fills,y_fill,y_stay", [
-    ("canceled", 101.0, (), 0, 0),                 # cancelled 1 s later, never traded: not real
+    ("canceled", 101.0, (), 0, 0),                 # cancelled 1 s later, never traded: not persistent
     ("canceled", 100 + STAY_H + 1, (), 0, 1),      # cancelled, but stayed > 5 s
     ("filled", 130.0, (130.0,), 1, 1),             # filled later
     ("canceled", 102.0, (101.0,), 1, 1),           # partly traded after t, then cancelled

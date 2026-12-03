@@ -1,15 +1,29 @@
-# Order Reliability: Which Orders in the Book Are Real?
+# Order Persistence and Price Discovery in Limit Order Books
 
 A study of 362 million Coinbase BTC-USD order-book messages. The question: does knowing which resting
-orders are *real* liquidity improve short-term price prediction?
+orders will *persist* (rather than be cancelled within seconds) improve short-term price prediction?
+Throughout, an order's **reliability** means its predicted probability of persisting.
 
-**Short answer:** which orders are real is highly predictable (AUC up to 0.93 on unseen days), but
+**Short answer:** which orders persist is highly predictable (AUC up to 0.93 on unseen days), but
 weighting the order book by it does **not** improve price prediction. The pre-registered test finds a small,
 statistically significant *decrease* in predictive power. A pre-registered follow-up on three new days
-confirms this, shows that **26–37% of "fake" cancellations are really repricings**, and finds that
-reliability helps predict passive fills only negligibly (AUC +0.0008).
+confirms this, shows that **26–37% of never-filled cancellations are repricings rather than withdrawals**
+(after subtracting chance links), and finds that reliability helps predict passive fills only negligibly
+(AUC +0.0008).
 
 [![tests](https://github.com/leahbenarroch/order-reliability-/actions/workflows/tests.yml/badge.svg)](https://github.com/leahbenarroch/order-reliability-/actions/workflows/tests.yml)
+
+> **Highlights**
+>
+> - **Built** an order-by-order (L3) replay of the Coinbase BTC-USD book from 362M messages over 12 days.
+>   Every one of the 7M+ trades hits the front of the best queue, and all consistency checks pass on every day.
+> - **Predicted** order persistence on unseen days: AUC 0.82 for "not cancelled within 5 s" and 0.93 for
+>   "trades before being cancelled", against 0.57 and 0.66 for distance from mid alone.
+> - **Tested** three pre-registered ways of using persistence for 5 s price prediction. All three are
+>   significantly *worse* than the plain signal, so the result is reported as a negative one.
+> - **Found** that 16–37% of never-filled cancellations are repricings (placebo: 2–6%), and isolated a
+>   100 ms cancel pattern of about one million orders a day that is almost never repriced.
+> - **Measured** the execution use case: persistence improves passive fill prediction by only +0.0008 AUC.
 
 ## Contents
 
@@ -46,14 +60,18 @@ price moves better.
 
 ## 2. Key findings
 
-1. **Most of the book is not real.** 98–99% of resting orders are cancelled without trading, and 46–68%
-   of cancellations happen within 100 ms. There is a sharp spike at **exactly 100 ms** (15–50% of all
+1. **Most resting orders are fleeting.** 98–99% of resting orders are cancelled without trading, and 46–68%
+   of cancellations happen within 100 ms. A cancellation is not proof that an order was fake: it could
+   have traded while it rested, and a third or less of cancellations are repricings (section 9.1). There is a sharp spike at **exactly 100 ms** (15–50% of all
    cancels, depending on the day), consistent with algorithms running a fixed 100 ms cancel timer.
 2. **Reliability is predictable, mainly from an order's age and size.** Orders that have already survived
    for a while, and orders of particular sizes, are far more likely to stay. Distance from mid alone
    explains little.
-3. **Reliability adds no price information beyond distance.** The best signals are concentrated at the
-   best price. Multiplying them by the probability of staying slightly dilutes them.
+3. **Weighting the book by reliability does not improve price prediction.** The best signals are
+   concentrated at the best price, and multiplying them by the probability of staying slightly dilutes
+   them. This rules out one way of using reliability (as a weight inside an imbalance signal); it does
+   not show that reliability carries no price information at all. A nonlinear model using reliability
+   features directly could still find some (finding 5 hints at a little; see section 8).
 4. **Fill probability carries adverse selection.** The orders most likely to be filled are the ones about
    to be hit just before the price moves against them, so weighting by fill probability works against
    the signal (IC 0.056 vs 0.187 at 5 s).
@@ -250,6 +268,11 @@ tradeable at these costs.
   it for passive fills and finds a real but negligible gain.
 - **Participants:** without trader identifiers, repricings are inferred from timing, price and size. The
   placebo bounds chance links, but some genuine repricings with larger changes are missed.
+- **Conditional information:** the tests compare fixed aggregation rules, so they do not answer whether
+  reliability adds *any* information beyond the standard signals. The direct test is to train the same
+  nonlinear model to predict 5 s returns with (A) standard book features, (B) plus reliability features,
+  (C) plus replacement-aware reliability and (D) plus the fill model, then compare out-of-sample
+  performance. It needs new locked test days and its own pre-registration, so it is left for future work.
 
 ## 9. Extensions: pre-registered follow-up
 
@@ -269,7 +292,7 @@ results were committed before each test run.
 | **H2** Reliable top of book: `obi_l1_rel` vs `obi_l1` (ΔIC) | −0.0131 [−0.0146, −0.0118] | Contradicted |
 | **H3** Passive fill model with effective queue vs raw queue (ΔAUC) | +0.0008 [+0.0001, +0.0015] | Supported, but negligible |
 
-### 9.1 Moved versus fake liquidity (Phase 1)
+### 9.1 Repriced versus withdrawn liquidity (Phase 1)
 
 A cancellation followed by a new order on the same side within 10 ms, within 2 bps of the price and within
 10% of the size is treated as a **repricing**, not a withdrawal. A placebo with the same rule shifted 1 s
@@ -331,8 +354,8 @@ very little.
 
 The main conclusion holds on new data and under every variant tried: in three pre-registered
 price-prediction comparisons across two studies (the original primary test, H1 and H2), weighting the book
-by order reliability never improved price prediction. The
-extensions add two things. First, a decomposition of cancellations into repricings (a third or less) and
+by order reliability never improved price prediction. As in section 2, this is a statement about these
+aggregation rules, not a proof that reliability carries no price information. The extensions add two things. First, a decomposition of cancellations into repricings (a third or less) and
 genuine withdrawals, including a 100 ms withdrawal pattern. Second, the only measurable use of reliability
 is execution, and even there the gain is tiny.
 

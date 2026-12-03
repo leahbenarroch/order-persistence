@@ -1,4 +1,4 @@
-"""Phase 1: link cancellations to their replacements ("moved" vs "fake" liquidity).
+"""Phase 1: link cancellations to their replacements (repriced vs withdrawn liquidity).
 
 Definitions follow PREREGISTRATION.md section 4 exactly:
 

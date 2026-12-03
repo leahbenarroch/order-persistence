@@ -18,7 +18,7 @@ EXT_VAL_DAYS = ["2026-09-01", "2026-10-01", "2026-11-01"]
 EXT_TEST_DAYS = ["2026-04-01", "2026-05-01", "2026-12-01"]
 HORIZONS = [1, 5, 30, 60]
 N = 86400
-STAY_H = 5.0                                 # "real" = not cancelled within this many seconds
+STAY_H = 5.0                                 # "persistent" = not cancelled within this many seconds
 
 ORDER_FEATURES = ["dist_bps", "level_rank", "log_queue_ahead", "log_level_size", "log_size",
                   "log_age", "age_known", "n_changes", "size_vs_open", "size_round", "side",
@@ -105,7 +105,7 @@ def stay_label(t, reason, t_end, last_fill, last_valid):
 def order_frame(rows, orders, fills, ctx, chain=None):
     """Order rows with features and two labels:
        y_fill: the order trades (any fill) after t before being cancelled
-       y_stay: the order is NOT cancelled within STAY_H seconds after t (fills count as real)
+       y_stay: the order is NOT cancelled within STAY_H seconds after t (fills count as persistent)
     Unknown outcomes (end-of-day censoring, orders lost in a data gap) are NaN."""
     r = rows
     t = r["t"].to_numpy()
